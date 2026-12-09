@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amigo Invisible - Sorteo Secreto</title>
+    <!-- Tailwind CSS para diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter y Playfair Display para toques festivos -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        festive: {
+                            50: '#fdf8f6',
+                            100: '#f2e8e5',
+                            500: '#c84b31',
+                            600: '#a83820',
+                            700: '#8a2b17',
+                            900: '#2d1410',
+                        },
+                        forest: {
+                            600: '#2d5a27',
+                            700: '#1e3f1a',
+                            800: '#163013',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animaciones suaves y utilidades personalizadas */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        .card-pattern {
+            background-color: #fdf8f6;
+            background-image: radial-gradient(#e5d4ce 0.75px, transparent 0.75px);
+            background-size: 16px 16px;
+        }
+        .gift-reveal {
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+    </style>
+</head>
+<body class="card-pattern text-stone-800 min-h-screen flex flex-col justify-between antialiased selection:bg-festive-500 selection:text-white">
+
+    <!-- Notificación Toast flotante (reemplaza alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Encabezado principal -->
+    <header class="pt-8 pb-4 px-4 text-center">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-festive-500 text-white shadow-lg mb-3 animate-float">
+            <!-- Icono SVG de Regalo -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+            </svg>
+        </div>
+        <h1 class="font-serif text-3xl md:text-4xl font-bold text-stone-900 tracking-tight">Amigo Invisible</h1>
+        <p id="header-subtitle" class="text-stone-600 mt-1 text-sm md:text-base max-w-md mx-auto">
+            Organiza el sorteo 100% secreto. Nadie sabrá a quién le toca quién, ni siquiera tú.
+        </p>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-grow w-full max-w-2xl mx-auto px-4 pb-12">
+
+        <!-- ========================================================= -->
+        <!-- VISTA 1: MODO ORGANIZADOR                                 -->
+        <!-- ========================================================= -->
+        <div id="organizer-view" class="hidden space-y-6">
+            
+            <!-- Aviso importante sobre guardado de archivo local si aplica -->
+            <div id="local-file-warning" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs sm:text-sm text-amber-800 flex items-start gap-3 shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div>
+                    <p class="font-semibold">Estás abriendo este archivo en modo local o vista previa.</p>
+                    <p class="mt-0.5 opacity-90">Para que los enlaces funcionen en los móviles de tus amigos, asegúrate de subir este archivo a un alojamiento gratuito (como Netlify Drop, GitHub Pages o Vercel) antes de compartir los enlaces.</p>
+                </div>
+            </div>
+
+            <!-- Paso 1: Participantes -->
+            <section class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-7">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-full bg-festive-100 text-festive-700 font-bold text-sm flex items-center justify-center">1</span>
+                        <h2 class="text-lg font-bold text-stone-900">Participantes</h2>
+                    </div>
+                    <span id="participant-count" class="text-xs font-medium px-2.5 py-1 rounded-full bg-stone-100 text-stone-600">0 personas</span>
+                </div>
+
+                <form id="add-participant-form" class="flex gap-2 mb-4">
+                    <input 
+                        type="text" 
+                        id="participant-name-input" 
+                        placeholder="Ej. María, Carlos, Tú..." 
+                        autocomplete="off"
+                        class="flex-grow rounded-xl border border-stone-300 px-4 py-3 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-festive-500 focus:border-transparent transition"
+                    >
+                    <button 
+                        type="submit" 
+                        class="bg-stone-900 hover:bg-stone-800 active:scale-95 text-white font-medium px-5 py-3 rounded-xl text-sm sm:text-base transition shadow-sm shrink-0 flex items-center gap-1.5"
+                    >
+                        <span>Añadir</span>
+                    </button>
+                </form>
+
+                <!-- Lista de chips de participantes -->
+                <div id="participants-list" class="flex flex-wrap gap-2 min-h-[44px]">
+                    <p id="empty-participants-msg" class="text-sm text-stone-400 italic py-2">Añade al menos 3 personas para comenzar el sorteo...</p>
+                </div>
+            </section>
+
+            <!-- Paso 2: Exclusiones / Restricciones (Opcional) -->
+            <section class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-7">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-7 h-7 rounded-full bg-festive-100 text-festive-700 font-bold text-sm flex items-center justify-center">2</span>
+                        <h2 class="text-lg font-bold text-stone-900">Restricciones <span class="text-xs font-normal text-stone-400">(Opcional)</span></h2>
+                    </div>
+                </div>
+                <p class="text-xs sm:text-sm text-stone-500 mb-4">Evita que parejas o familiares directos se regalen entre sí.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <select id="excl-giver" class="sm:col-span-5 rounded-xl border border-stone-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-festive-500">
+                        <option value="">Quien regala...</option>
+                    </select>
+                    <span class="sm:col-span-2 text-center text-xs font-semibold text-stone-400 uppercase tracking-wider py-1">no regala a</span>
+                    <select id="excl-receiver" class="sm:col-span-5 rounded-xl border border-stone-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-festive-500">
+                        <option value="">Destinatario...</option>
+                    </select>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <label class="inline-flex items-center gap-2 text-xs text-stone-600 cursor-pointer select-none">
+                        <input type="checkbox" id="excl-bidirectional" checked class="rounded text-festive-500 focus:ring-festive-500 w-4 h-4">
+                        <span>Mutuo (tampoco al revés)</span>
+                    </label>
+                    <button type="button" id="add-exclusion-btn" class="text-xs sm:text-sm font-semibold text-festive-600 hover:text-festive-700 bg-festive-50 hover:bg-festive-100 px-3.5 py-2 rounded-xl transition">
+                        + Añadir restricción
+                    </button>
+                </div>
+
+                <!-- Lista de exclusiones activas -->
+                <div id="exclusions-list" class="mt-4 space-y-2"></div>
+            </section>
+
+            <!-- Paso 3: Detalles del evento (Opcional) -->
+            <section class="bg-white rounded-3xl shadow-sm border border-stone-200/80 p-5 sm:p-7">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <span class="w-7 h-7 rounded-full bg-festive-100 text-festive-700 font-bold text-sm flex items-center justify-center">3</span>
+                    <h2 class="text-lg font-bold text-stone-900">Detalles del regalo <span class="text-xs font-normal text-stone-400">(Opcional)</span></h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="event-budget" class="block text-xs font-semibold text-stone-600 mb-1">Presupuesto máximo</label>
+                        <input type="text" id="event-budget" placeholder="Ej. 20 € / $500" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500">
+                    </div>
+                    <div>
+                        <label for="event-date" class="block text-xs font-semibold text-stone-600 mb-1">Fecha y lugar de entrega</label>
+                        <input type="text" id="event-date" placeholder="Ej. 24 de dic en cena" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="event-notes" class="block text-xs font-semibold text-stone-600 mb-1">Notas o pistas adicionales</label>
+                        <textarea id="event-notes" rows="2" placeholder="Ej. ¡Que sea hecho a mano o algo divertido!" class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-festive-500"></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Botón principal de Acción -->
+            <div class="pt-2">
+                <button 
+                    id="generate-draw-btn" 
+                    type="button"
+                    class="w-full bg-festive-500 hover:bg-festive-600 active:scale-[0.99] text-white font-bold text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-festive-500/25 transition flex items-center justify-center gap-2.5"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                    <span>Realizar sorteo secreto y generar enlaces</span>
+                </button>
+            </div>
+
+            <!-- SECCIÓN DE RESULTADOS CODIFICADOS (Oculta hasta sortear) -->
+            <section id="results-section" class="hidden bg-white rounded-3xl shadow-md border-2 border-forest-600/20 p-5 sm:p-7 space-y-5 animate-fade-in">
+                <div class="bg-forest-600/10 border border-forest-600/20 rounded-2xl p-4 flex items-start gap-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-forest-700 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                    <div>
+                        <h3 class="font-bold text-forest-800 text-sm sm:text-base">¡Sorteo realizado en secreto!</h3>
+                        <p class="text-xs sm:text-sm text-forest-700 mt-1">
+                            Cada enlace contiene cifrado el nombre del destinatario. <strong>No abras los enlaces de los demás</strong> (abre solo el tuyo) para mantener el secreto intacto.
+                        </p>
+                    </div>
+                </div>
+
+                <div id="generated-links-list" class="space-y-3">
+                    <!-- Aquí se inyectan las tarjetas por participante -->
+                </div>
+
+                <div class="pt-3 border-t border-stone-100 flex justify-between items-center">
+                    <span class="text-xs text-stone-400">¿Necesitas cambiar algo?</span>
+                    <button type="button" id="reset-draw-btn" class="text-xs font-semibold text-stone-600 hover:text-festive-600 underline">
+                        Volver a sortear
+                    </button>
+                </div>
+            </section>
+        </div>
+
+
+        <!-- ========================================================= -->
+        <!-- VISTA 2: MODO PARTICIPANTE (Cuando existe ?p= en la URL)  -->
+        <!-- ========================================================= -->
+        <div id="participant-view" class="hidden">
+            <div class="bg-white rounded-3xl shadow-xl border border-stone-200/80 overflow-hidden">
+                <!-- Banner superior decorativo -->
+                <div class="bg-gradient-to-r from-festive-600 via-festive-500 to-amber-600 px-6 py-8 text-center text-white relative">
+                    <p class="uppercase tracking-widest text-xs font-semibold text-festive-100 mb-1">Invitación Secreta</p>
+                    <h2 id="reveal-greeting" class="font-serif text-2xl sm:text-3xl font-bold">¡Hola!</h2>
+                    <p class="text-sm text-festive-100 mt-2">Asegúrate de que nadie esté mirando tu pantalla</p>
+                </div>
+
+                <div class="p-6 sm:p-8 text-center">
+                    <!-- Estado 1: Tarjeta cerrada (Anti-spoiler) -->
+                    <div id="reveal-locked-state" class="py-6 space-y-6">
+                        <div class="w-24 h-24 mx-auto rounded-full bg-festive-50 border-2 border-dashed border-festive-300 flex items-center justify-center text-festive-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-12 h-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                        </div>
+                        <p class="text-stone-600 text-sm sm:text-base max-w-sm mx-auto">
+                            Tu amigo invisible ya ha sido asignado aleatoriamente. Pulsa el botón cuando estés listo para descubrirlo.
+                        </p>
+                        <button 
+                            id="unlock-gift-btn" 
+                            type="button"
+                            class="w-full sm:w-auto bg-forest-600 hover:bg-forest-700 active:scale-95 text-white font-bold text-base sm:text-lg py-4 px-8 rounded-2xl shadow-lg shadow-forest-600/25 transition inline-flex items-center justify-center gap-2"
+                        >
+                            <span>Tocar para descubrir mi Amigo Invisible</span>
+                        </button>
+                    </div>
+
+                    <!-- Estado 2: Tarjeta revelada -->
+                    <div id="reveal-unlocked-state" class="hidden py-2 space-y-6 gift-reveal">
+                        <div>
+                            <p class="text-xs uppercase tracking-widest font-semibold text-stone-400 mb-2">Te ha tocado hacerle un regalo a:</p>
+                            <div class="bg-festive-50 border-2 border-festive-200 rounded-2xl py-6 px-4 shadow-inner">
+                                <p id="reveal-target-name" class="font-serif text-3xl sm:text-4xl font-bold text-festive-700 break-words">
+                                    Nombre
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Detalles del evento si fueron configurados -->
+                        <div id="reveal-details-box" class="hidden bg-stone-50 rounded-2xl p-4 sm:p-5 text-left border border-stone-200/80 space-y-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-400">Detalles del intercambio</h3>
+                            <div id="reveal-budget-row" class="hidden flex items-start gap-2.5 text-sm">
+                                <span class="font-semibold text-stone-700 shrink-0">💰 Presupuesto:</span>
+                                <span id="reveal-budget-val" class="text-stone-600"></span>
+                            </div>
+                            <div id="reveal-date-row" class="hidden flex items-start gap-2.5 text-sm">
+                                <span class="font-semibold text-stone-700 shrink-0">📅 Cuándo/Dónde:</span>
+                                <span id="reveal-date-val" class="text-stone-600"></span>
+                            </div>
+                            <div id="reveal-notes-row" class="hidden flex items-start gap-2.5 text-sm">
+                                <span class="font-semibold text-stone-700 shrink-0">📝 Notas:</span>
+                                <span id="reveal-notes-val" class="text-stone-600"></span>
+                            </div>
+                        </div>
+
+                        <!-- Acciones post-revelación -->
+                        <div class="pt-4 flex flex-col sm:flex-row gap-3 justify-center">
+                            <button 
+                                id="lock-again-btn" 
+                                type="button"
+                                class="px-5 py-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium text-sm transition"
+                            >
+                                🔒 Volver a ocultar nombre
+                            </button>
+                            <button 
+                                id="create-own-draw-btn" 
+                                type="button"
+                                class="px-5 py-3 rounded-xl border border-stone-200 hover:bg-stone-50 text-stone-600 font-medium text-sm transition"
+                            >
+                                ✨ Organizar un nuevo sorteo
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Estado 3: Error en enlace corrupto -->
+                    <div id="reveal-error-state" class="hidden py-6 space-y-4">
+                        <p class="text-festive-600 font-semibold">¡Vaya! Este enlace parece estar incompleto o dañado.</p>
+                        <p class="text-sm text-stone-500">Pídele al organizador que te envíe de nuevo tu enlace completo.</p>
+                        <button 
+                            id="error-new-draw-btn" 
+                            type="button"
+                            class="mt-2 px-5 py-2.5 rounded-xl bg-stone-900 text-white text-sm font-medium"
+                        >
+                            Ir al organizador de sorteos
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Pie de página discreto -->
+    <footer class="py-6 px-4 text-center text-xs text-stone-400">
+        <p>100% privado: los datos viajan codificados en el enlace, sin servidores ni registros.</p>
+    </footer>
+
+    <!-- Lógica de la aplicación -->
+    <script>
+        // =========================================================================
+        // UTILIDADES DE CODIFICACIÓN UTF-8 <-> BASE64 URL-SAFE
+        // =========================================================================
+        function encodePayload(obj) {
+            try {
+                const jsonStr = JSON.stringify(obj);
+                const bytes = new TextEncoder().encode(jsonStr);
+                let binString = '';
+                for (let i = 0; i < bytes.byteLength; i++) {
+                    binString += String.fromCharCode(bytes[i]);
+                }
+                // Base64 URL-safe para evitar problemas al compartir por WhatsApp
+                return btoa(binString)
+                    .replace(/\+/g, '-')
+                    .replace(/\//g, '_')
+                    .replace(/=+$/, '');
+            } catch (e) {
+                console.error("Error al codificar payload:", e);
+                return null;
+            }
+        }
+
+        function decodePayload(encodedStr) {
+            try {
+                // Restaurar caracteres Base64 estándar
+                let base64 = encodedStr
+                    .replace(/-/g, '+')
+                    .replace(/_/g, '/');
+                while (base64.length % 4) {
+                    base64 += '=';
+                }
+                const binString = atob(base64);
+                const bytes = new Uint8Array(binString.length);
+                for (let i = 0; i < binString.length; i++) {
+                    bytes[i] = binString.charCodeAt(i);
+                }
+                const jsonStr = new TextDecoder().decode(bytes);
+                return JSON.parse(jsonStr);
+            } catch (e) {
+                console.error("Error al decodificar payload:", e);
+                return null;
+            }
+        }
+
+        // =========================================================================
+        // SISTEMA DE NOTIFICACIONES TOAST (SIN ALERT)
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                info: 'bg-stone-900 text-white border-stone-700',
+                success: 'bg-forest-700 text-white border-forest-600',
+                error: 'bg-festive-600 text-white border-festive-500'
+            };
+
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-2xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 transform translate-y-0 opacity-100`;
+            toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+            
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // =========================================================================
+        // ESTADO GLOBAL DEL ORGANIZADOR
+        // =========================================================================
+        const state = {
+            participants: [], // Array de strings (nombres únicos)
+            exclusions: []    // Array de objetos { from: string, to: string }
+        };
+
+        // =========================================================================
+        // INICIALIZACIÓN Y DETECCIÓN DE MODO (ORGANIZADOR VS PARTICIPANTE)
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const payloadParam = urlParams.get('p');
+
+            if (payloadParam) {
+                initParticipantMode(payloadParam);
+            } else {
+                initOrganizerMode();
+            }
+        });
+
+        // =========================================================================
+        // LÓGICA DEL MODO PARTICIPANTE
+        // =========================================================================
+        function initParticipantMode(encodedParam) {
+            document.getElementById('participant-view').classList.remove('hidden');
+            document.getElementById('header-subtitle').textContent = 'Alguien ha organizado un sorteo secreto y te ha invitado.';
+
+            const data = decodePayload(encodedParam);
+
+            // Validar estructura mínima del payload decodificado
+            if (!data || !data.g || !data.r) {
+                document.getElementById('reveal-locked-state').classList.add('hidden');
+                document.getElementById('reveal-error-state').classList.remove('hidden');
+                document.getElementById('error-new-draw-btn').addEventListener('click', goToOrganizerClean);
+                return;
+            }
+
+            // g = giver (quien regala), r = receiver (destinatario), b = budget, d = date, n = notes
+            document.getElementById('reveal-greeting').textContent = `¡Hola, ${data.g}!`;
+            document.getElementById('reveal-target-name').textContent = data.r;
+
+            // Rellenar detalles opcionales si existen
+            let hasDetails = false;
+            if (data.b && data.b.trim() !== '') {
+                document.getElementById('reveal-budget-val').textContent = data.b;
+                document.getElementById('reveal-budget-row').classList.remove('hidden');
+                hasDetails = true;
+            }
+            if (data.d && data.d.trim() !== '') {
+                document.getElementById('reveal-date-val').textContent = data.d;
+                document.getElementById('reveal-date-row').classList.remove('hidden');
+                hasDetails = true;
+            }
+            if (data.n && data.n.trim() !== '') {
+                document.getElementById('reveal-notes-val').textContent = data.n;
+                document.getElementById('reveal-notes-row').classList.remove('hidden');
+                hasDetails = true;
+            }
+
+            if (hasDetails) {
+                document.getElementById('reveal-details-box').classList.remove('hidden');
+            }
+
+            // Botones de interacción en modo participante
+            const lockedState = document.getElementById('reveal-locked-state');
+            const unlockedState = document.getElementById('reveal-unlocked-state');
+
+            document.getElementById('unlock-gift-btn').addEventListener('click', () => {
+                lockedState.classList.add('hidden');
+                unlockedState.classList.remove('hidden');
+            });
+
+            document.getElementById('lock-again-btn').addEventListener('click', () => {
+                unlockedState.classList.add('hidden');
+                lockedState.classList.remove('hidden');
+            });
+
+            document.getElementById('create-own-draw-btn').addEventListener('click', goToOrganizerClean);
+        }
+
+        function goToOrganizerClean() {
+            const cleanUrl = window.location.origin + window.location.pathname;
+            window.location.href = cleanUrl;
+        }
+
+        // =========================================================================
+        // LÓGICA DEL MODO ORGANIZADOR
+        // =========================================================================
+        function initOrganizerMode() {
+            document.getElementById('organizer-view').classList.remove('hidden');
+
+            // Detectar si se ejecuta desde file:// o blob: / srcdoc para avisar amigablemente
+            if (window.location.protocol === 'file:' || window.location.origin === 'null' || window.location.href.startsWith('about:')) {
+                document.getElementById('local-file-warning').classList.remove('hidden');
+            }
+
+            // Event Listeners del formulario de participantes
+            const addForm = document.getElementById('add-participant-form');
+            const nameInput = document.getElementById('participant-name-input');
+
+            addForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const rawName = nameInput.value.trim();
+                if (!rawName) return;
+
+                // Evitar nombres duplicados (insensible a mayúsculas)
+                const exists = state.participants.some(p => p.toLowerCase() === rawName.toLowerCase());
+                if (exists) {
+                    showToast('Ese participante ya está en la lista. Añade un apellido o inicial.', 'error');
+                    return;
+                }
+
+                state.participants.push(rawName);
+                nameInput.value = '';
+                nameInput.focus();
+                hideResultsIfVisible();
+                renderParticipants();
+                renderExclusionSelects();
+            });
+
+            // Añadir exclusión
+            document.getElementById('add-exclusion-btn').addEventListener('click', () => {
+                const giver = document.getElementById('excl-giver').value;
+                const receiver = document.getElementById('excl-receiver').value;
+                const bidirectional = document.getElementById('excl-bidirectional').checked;
+
+                if (!giver || !receiver) {
+                    showToast('Selecciona ambas personas para crear la restricción.', 'error');
+                    return;
+                }
+                if (giver === receiver) {
+                    showToast('Nadie puede regalarse a sí mismo por defecto.', 'info');
+                    return;
+                }
+
+                addExclusionRule(giver, receiver);
+                if (bidirectional) {
+                    addExclusionRule(receiver, giver);
+                }
+
+                hideResultsIfVisible();
+                renderExclusions();
+            });
+
+            // Botón realizar sorteo
+            document.getElementById('generate-draw-btn').addEventListener('click', handleRunDraw);
+
+            // Botón volver a sortear
+            document.getElementById('reset-draw-btn').addEventListener('click', () => {
+                handleRunDraw();
+                showToast('Se ha generado un nuevo sorteo secreto.', 'success');
+            });
+        }
+
+        function addExclusionRule(from, to) {
+            const exists = state.exclusions.some(ex => ex.from === from && ex.to === to);
+            if (!exists) {
+                state.exclusions.push({ from, to });
+            }
+        }
+
+        function removeParticipant(name) {
+            state.participants = state.participants.filter(p => p !== name);
+            // Limpiar exclusiones asociadas a este participante
+            state.exclusions = state.exclusions.filter(ex => ex.from !== name && ex.to !== name);
+            hideResultsIfVisible();
+            renderParticipants();
+            renderExclusionSelects();
+            renderExclusions();
+        }
+
+        function removeExclusion(index) {
+            state.exclusions.splice(index, 1);
+            hideResultsIfVisible();
+            renderExclusions();
+        }
+
+        function hideResultsIfVisible() {
+            document.getElementById('results-section').classList.add('hidden');
+        }
+
+        // Renderizado de la lista de participantes
+        function renderParticipants() {
+            const container = document.getElementById('participants-list');
+            const countBadge = document.getElementById('participant-count');
+            
+            countBadge.textContent = `${state.participants.length} ${state.participants.length === 1 ? 'persona' : 'personas'}`;
+
+            if (state.participants.length === 0) {
+                container.innerHTML = `<p id="empty-participants-msg" class="text-sm text-stone-400 italic py-2">Añade al menos 3 personas para comenzar el sorteo...</p>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            state.participants.forEach(name => {
+                const chip = document.createElement('div');
+                chip.className = 'inline-flex items-center gap-2 bg-stone-100 hover:bg-stone-200/80 text-stone-800 px-3.5 py-2 rounded-xl text-sm font-medium transition';
+                chip.innerHTML = `
+                    <span>${escapeHTML(name)}</span>
+                    <button type="button" aria-label="Eliminar a ${escapeHTML(name)}" class="text-stone-400 hover:text-festive-600 focus:outline-none p-0.5 rounded-full">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                `;
+                chip.querySelector('button').addEventListener('click', () => removeParticipant(name));
+                container.appendChild(chip);
+            });
+        }
+
+        // Renderizado de selectores de exclusión
+        function renderExclusionSelects() {
+            const giverSelect = document.getElementById('excl-giver');
+            const receiverSelect = document.getElementById('excl-receiver');
+
+            const optionsHTML = state.participants
+                .map(p => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`)
+                .join('');
+
+            giverSelect.innerHTML = `<option value="">Quien regala...</option>` + optionsHTML;
+            receiverSelect.innerHTML = `<option value="">Destinatario...</option>` + optionsHTML;
+        }
+
+        // Renderizado de exclusiones activas
+        function renderExclusions() {
+            const container = document.getElementById('exclusions-list');
+            container.innerHTML = '';
+
+            state.exclusions.forEach((ex, idx) => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between bg-festive-50/70 border border-festive-100 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-stone-700';
+                item.innerHTML = `
+                    <span><strong>${escapeHTML(ex.from)}</strong> <span class="text-festive-600 font-medium">no regala a</span> <strong>${escapeHTML(ex.to)}</strong></span>
+                    <button type="button" class="text-stone-400 hover:text-festive-600 font-bold px-2 py-0.5" title="Quitar restricción">✕</button>
+                `;
+                item.querySelector('button').addEventListener('click', () => removeExclusion(idx));
+                container.appendChild(item);
+            });
+        }
+
+        // =========================================================================
+        // ALGORITMO DE SORTEO CON BACKTRACKING Y ALEATORIEDAD
+        // =========================================================================
+        function findSecretSantaAssignment(participants, exclusions) {
+            const n = participants.length;
+            // Mapa de prohibiciones por cada participante
+            const forbiddenMap = new Map();
+            participants.forEach(p => {
+                const set = new Set([p]); // Nadie se regala a sí mismo
+                exclusions.forEach(ex => {
+                    if (ex.from === p) set.add(ex.to);
+                });
+                forbiddenMap.set(p, set);
+            });
+
+            // Ordenar participantes por quienes tienen MÁS restricciones primero (heurística MRV)
+            // para resolver rápidamente casos difíciles
+            const orderedGivers = [...participants].sort((a, b) => {
+                return forbiddenMap.get(b).size - forbiddenMap.get(a).size;
+            });
+
+            const usedReceivers = new Set();
+            const assignment = new Map();
+
+            function shuffle(array) {
+                const arr = [...array];
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function backtrack(index) {
+                if (index === n) {
+                    return true;
+                }
+
+                const giver = orderedGivers[index];
+                const forbidden = forbiddenMap.get(giver);
+
+                // Candidatos válidos barajados aleatoriamente
+                const candidates = shuffle(
+                    participants.filter(p => !forbidden.has(p) && !usedReceivers.has(p))
+                );
+
+                for (const receiver of candidates) {
+                    assignment.set(giver, receiver);
+                    usedReceivers.add(receiver);
+
+                    if (backtrack(index + 1)) {
+                        return true;
+                    }
+
+                    // Retroceder si no lleva a solución
+                    usedReceivers.delete(receiver);
+                    assignment.delete(giver);
+                }
+
+                return false;
+            }
+
+            const success = backtrack(0);
+            if (!success) return null;
+
+            // Devolver resultados en el orden original en que el organizador añadió a la gente
+            return participants.map(giver => ({
+                giver,
+                receiver: assignment.get(giver)
+            }));
+        }
+
+        // =========================================================================
+        // GENERACIÓN DE ENLACES CIFRADOS Y BOTONES DE COMPARTIR
+        // =========================================================================
+        function handleRunDraw() {
+            if (state.participants.length < 3) {
+                showToast('Necesitas añadir al menos 3 participantes para hacer el sorteo.', 'error');
+                return;
+            }
+
+            const pairs = findSecretSantaAssignment(state.participants, state.exclusions);
+
+            if (!pairs) {
+                showToast('No es posible realizar el sorteo con tantas restricciones. Elimina alguna regla e inténtalo de nuevo.', 'error');
+                return;
+            }
+
+            const budget = document.getElementById('event-budget').value.trim();
+            const date = document.getElementById('event-date').value.trim();
+            const notes = document.getElementById('event-notes').value.trim();
+
+            const baseUrl = window.location.origin + window.location.pathname;
+            const linksContainer = document.getElementById('generated-links-list');
+            linksContainer.innerHTML = '';
+
+            pairs.forEach(pair => {
+                // Empaquetamos datos con claves cortas para que el enlace sea lo más limpio posible
+                const payloadObj = {
+                    g: pair.giver,
+                    r: pair.receiver,
+                    ...(budget && { b: budget }),
+                    ...(date && { d: date }),
+                    ...(notes && { n: notes })
+                };
+
+                const encoded = encodePayload(payloadObj);
+                const secretLink = `${baseUrl}?p=${encoded}`;
+
+                // Mensaje listo para WhatsApp
+                const whatsappMessage = `🎁 *¡Sorteo de Amigo Invisible!* 🎄\n\nHola *${pair.giver}*, ya se ha hecho el sorteo secreto. Abre tu enlace personal para descubrir a quién te toca regalar:\n\n👉 ${secretLink}\n\n_(No compartas este enlace con nadie)_`;
+                const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(whatsappMessage)}`;
+
+                const row = document.createElement('div');
+                row.className = 'p-4 rounded-2xl border border-stone-200 bg-stone-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+                
+                row.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-festive-100 text-festive-700 font-bold flex items-center justify-center shrink-0">
+                            ${escapeHTML(pair.giver.charAt(0).toUpperCase())}
+                        </div>
+                        <div>
+                            <p class="font-bold text-stone-900 text-sm sm:text-base">Para ${escapeHTML(pair.giver)}</p>
+                            <p class="text-xs text-stone-400">Enlace secreto listo para enviar</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <a 
+                            href="${whatsappUrl}" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-[#25D366] hover:bg-[#20bd5a] active:scale-95 text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition"
+                        >
+                            <!-- Icono WhatsApp -->
+                            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                            </svg>
+                            <span>WhatsApp</span>
+                        </a>
+
+                        <button 
+                            type="button"
+                            class="copy-msg-btn flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 bg-white hover:bg-stone-100 active:scale-95 text-stone-700 border border-stone-300 font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition"
+                        >
+                            <span>Copiar mensaje</span>
+                        </button>
+                    </div>
+                `;
+
+                // Lógica de copiado compatible con iframes (document.execCommand)
+                const copyBtn = row.querySelector('.copy-msg-btn');
+                copyBtn.addEventListener('click', () => {
+                    copyTextToClipboard(whatsappMessage, pair.giver, copyBtn);
+                });
+
+                linksContainer.appendChild(row);
+            });
+
+            const resultsSection = document.getElementById('results-section');
+            resultsSection.classList.remove('hidden');
+            resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function copyTextToClipboard(text, participantName, buttonEl) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+
+            try {
+                document.execCommand('copy');
+                const originalHTML = buttonEl.innerHTML;
+                buttonEl.innerHTML = `<span class="text-forest-700">✓ ¡Copiado!</span>`;
+                showToast(`Mensaje para ${participantName} copiado al portapapeles.`, 'success');
+                setTimeout(() => {
+                    buttonEl.innerHTML = originalHTML;
+                }, 2000);
+            } catch (err) {
+                showToast('No se pudo copiar automáticamente.', 'error');
+            } finally {
+                document.body.removeChild(textArea);
+            }
+        }
+    </script>
+</body>
+</html>
